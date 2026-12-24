@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>משחק</title></head><body><p id="m" style="font-family:sans-serif;text-align:center;margin-top:40vh">טוען...</p><script>
+(async()=>{try{const s=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(s),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+const b=new Uint8Array(await(await fetch('play.bin',{cache:'no-cache'})).arrayBuffer()),h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12)));document.open();document.write(h);document.close()}
+catch(e){document.getElementById('m').textContent='הקישור לא שלם. צריך לפתוח את הקישור המלא שנשלח.'}})()
+</script></body></html>
