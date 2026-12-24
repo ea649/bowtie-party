@@ -69,6 +69,7 @@ h1,h2,.white,#move{color:var(--pink)!important}.sub{color:#b07f7f;font-size:clam
 .btn.y{border:2.5px solid #be2033}.named #form,.named #cp{display:none!important}.cake{max-height:44dvh}
 .names{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}.names button{background:#fff;border:2.5px solid #be2033;border-radius:99px;padding:10px 17px;font-weight:600;font-size:18px}
 .score{gap:7px;max-width:680px}.score span{font-size:15px;padding:4px 12px;border-width:2px;font-weight:600}.score span.me{background:#be2033;color:#fff}#iw{font-family:"Gveret Levin",Rubik,Arial;font-size:clamp(34px,9vw,54px)!important;font-weight:400!important;color:#be2033;line-height:1.1}
+#ig:disabled{opacity:.35;cursor:default}#iw{min-height:1.15em}#iw.won{animation:pop .45s}@keyframes pop{50%{transform:scale(1.35)}}
 </style></head><body>
 <div class="bh">ב"ה</div><button id="home">לתפריט</button>
 
@@ -77,7 +78,7 @@ h1,h2,.white,#move{color:var(--pink)!important}.sub{color:#b07f7f;font-size:clam
  <div class="card">
   <div id="form" style="display:flex;flex-direction:column;gap:14px"><label>איך קוראים לילדת יום ההולדת?<input id="nm" maxlength="24" autocomplete="off"></label>
   <label>בת כמה היא?<input id="ag" type="number" inputmode="numeric" min="1" max="99"></label></div>
-  <p style="font-size:20px;font-weight:600">13 ילדים, וכל אחד מקבל תור</p><div class="row" hidden style="display:none"><button class="opt" id="m1" aria-pressed="true">משחקים יחד</button><button class="opt" id="m2" aria-pressed="false">שתי קבוצות</button></div>
+  <p style="font-size:20px;font-weight:600">13 ילדים, והגרלה לפני כל תור</p><div class="row" hidden style="display:none"><button class="opt" id="m1" aria-pressed="true">משחקים יחד</button><button class="opt" id="m2" aria-pressed="false">שתי קבוצות</button></div>
   <button class="btn" id="go">מתחילים!</button>
   <button class="opt" id="cp">העתקת קישור עם השם</button>
  </div></section>
@@ -85,7 +86,7 @@ h1,h2,.white,#move{color:var(--pink)!important}.sub{color:#b07f7f;font-size:clam
 <section class="scr" id="menu"><h1 id="hello" style="font-size:clamp(34px,8vw,64px)"></h1><div class="score" id="sc"></div>
  <div class="games" id="gm"></div><button class="btn y" id="toCake">לעוגה!</button></section>
 
-<section class="scr" id="intro"><div class="card"><div id="ii" style="width:150px;margin:auto"></div><h2 id="it"></h2><p id="ip" style="font-size:19px;line-height:1.5"></p><p id="iw" style="font-weight:800;font-size:21px"></p><button class="btn" id="ig">קדימה!</button><button class="opt" id="sk">לדלג לילד הבא</button></div></section>
+<section class="scr" id="intro"><div class="card"><div id="ii" style="width:150px;margin:auto"></div><h2 id="it"></h2><p id="ip" style="font-size:19px;line-height:1.5"></p><p id="il" style="font-size:20px;font-weight:600;min-height:1.3em"></p><p id="iw" style="font-weight:800;font-size:21px"></p><button class="btn" id="ig">קדימה!</button><button class="opt" id="sk">להגריל שוב</button></div></section>
 <section class="scr" id="catch"><canvas id="cv"></canvas><div class="hud"><b id="ct"></b><b id="cs"></b></div></section>
 <section class="scr" id="memory"><h2 class="white" id="mt"></h2><div class="mem" id="mg"></div></section>
 <section class="scr" id="odd"><h2 class="white" id="ot"></h2><div class="odd" id="og"></div></section>
@@ -105,18 +106,22 @@ let ac;const audio=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContex
 function tone(f,d=.15,w=0,t='triangle',v=.16){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+w;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 const good=()=>{tone(660);tone(880,.18,.08)},bad=()=>tone(170,.25,0,'sawtooth',.08),win=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,i*.13));
 const KIDS=['משי','יוסי א׳','ארי','מענדי','יוסי ו׳','דובי','שיינא','הדסה','מני א׳','מני ר׳','אילה','דניאל','דבי'];
-const fresh=()=>{S.P=Object.fromEntries(KIDS.map(k=>[k,0]));S.q={};S.done={}};let who='';
+const fresh=()=>{S.P=Object.fromEntries(KIDS.map(k=>[k,0]));S.q={};S.done={}};let who='',first=false,opened=[],lastWho='';
 let S={name:'',age:'',teams:false,pts:[0,0],done:{}},cur,turn=0,got=[0,0],stopper=()=>{};
 const TN=['הפפיונים','הלבבות'];
 function show(id){stopper();stopper=()=>{};document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==id));$('home').style.display=id=='start'?'none':'block';scrollTo(0,0)}
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,2200)}
 const scoreHTML=()=>KIDS.map(k=>`<span class="${k=='משי'?'me':''}">${k} · ${S.P[k]}</span>`).join('');
 const G={catch:['תופסים פפיונים','נוגעים בכל פפיון שנופל. פפיון זהב שווה 3 נקודות. לא לגעת במספריים!',0],memory:['זיכרון פפיונים','הופכים שני קלפים בכל פעם ומחפשים זוגות. כמה שפחות ניסיונות, יותר נקודות.',3],odd:['הפפיון השונה','פפיון אחד שונה מכל השאר. כמה תמצאו ב-25 שניות?',2],freeze:['רוקדים וקופאים','כשיש מוזיקה רוקדים לפי מה שכתוב. כשהמוזיקה נעצרת, קופאים במקום!',4]};
-function menu(){$('hello').textContent=S.name?`${S.name} חוגגת${S.age?' '+S.age:''}!`:'במה משחקים?';$('sc').innerHTML=scoreHTML();$('gm').innerHTML=Object.entries(G).map(([k,g])=>`<button class="g ${S.done[k]?'done':''}" data-g="${k}">${bow(...KIND[g[2]])}${g[0]}<small>${S.done[k]?'שיחקנו! אפשר שוב':'עוד לא שיחקנו'}</small></button>`).join('');$('gm').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();cur=b.dataset.g;if(!S.q[cur]||!S.q[cur].length)S.q[cur]=cur=='freeze'?[]:['משי',...shuf(KIDS.slice(1))];intro()});show('menu')}
-function intro(){const g=G[cur];$('ii').innerHTML=bow(...KIND[g[2]]);$('it').textContent=g[0];$('ip').textContent=g[1];who=S.q[cur][0]||'';$('iw').textContent=who?`התור של ${who}`:'כולם רוקדים!';$('sk').style.display=S.q[cur].length>1?'':'none';show('intro')}
-$('sk').onclick=()=>{S.q[cur].push(S.q[cur].shift());intro()};$('rm').onclick=()=>menu();
-$('ig').onclick=()=>{audio();({catch:playCatch,memory:playMem,odd:playOdd,freeze:playFreeze})[cur]()};
-function finish(p){win();S.P[who]+=p;S.q[cur].shift();const nx=S.q[cur][0];S.done[cur]=1;$('rt').textContent=`כל הכבוד, ${who}!`;$('rp').textContent=p?`${p} נקודות`:'היה כיף!';$('rn').textContent=nx?`התור הבא: ${nx}`:'כולם שיחקו! לתפריט';$('rm').style.display=nx?'':'none';$('rn').onclick=()=>nx?intro():menu();show('res')}
+function menu(){$('hello').textContent=S.name?`${S.name} חוגגת${S.age?' '+S.age:''}!`:'במה משחקים?';$('sc').innerHTML=scoreHTML();$('gm').innerHTML=Object.entries(G).map(([k,g])=>`<button class="g ${S.done[k]?'done':''}" data-g="${k}">${bow(...KIND[g[2]])}${g[0]}<small>${S.done[k]?'שיחקנו! אפשר שוב':'עוד לא שיחקנו'}</small></button>`).join('');$('gm').querySelectorAll('button').forEach(b=>b.onclick=()=>{audio();cur=b.dataset.g;if(!S.q[cur]||!S.q[cur].length)S.q[cur]=cur=='freeze'?[]:shuf([...KIDS]);first=true;intro()});show('menu')}
+function intro(){const g=G[cur];$('ii').innerHTML=bow(...KIND[g[2]]);$('it').textContent=g[0];$('ip').textContent=g[1];$('il').textContent='';const q=S.q[cur],ig=$('ig');$('sk').style.display='none';show('intro');if(!q.length){who='';ig.disabled=false;$('iw').textContent='כולם רוקדים!';return}
+ let pool=q.filter(k=>k!=lastWho&&!(first&&opened.includes(k)));if(!pool.length){if(first)opened=[];pool=q.filter(k=>k!=lastWho)}if(!pool.length)pool=q;
+ who=pool[R(pool.length)];q.splice(q.indexOf(who),1);q.unshift(who);ig.disabled=true;let n=0,to;const N=q.length>1?20:1,iw=$('iw');iw.classList.remove('won');$('il').textContent='מי יעלה בהגרלה?';
+ const spin=()=>{if(++n<N){iw.textContent=q[(n+R(2))%q.length];tone(420+n*22,.06);to=setTimeout(spin,55+n*n*.75)}else{iw.textContent=who+'!';iw.classList.add('won');$('il').textContent='עלה בגורל:';win();ig.disabled=false;$('sk').style.display=q.length>1?'':'none'}};
+ stopper=()=>clearTimeout(to);spin()}
+$('sk').onclick=()=>{lastWho=who;intro()};$('rm').onclick=()=>menu();
+$('ig').onclick=()=>{audio();if(who){if(first)opened.push(who);first=false;lastWho=who}({catch:playCatch,memory:playMem,odd:playOdd,freeze:playFreeze})[cur]()};
+function finish(p){win();S.P[who]+=p;S.q[cur].shift();const nx=S.q[cur].length;S.done[cur]=1;$('rt').textContent=`כל הכבוד, ${who}!`;$('rp').textContent=p?`${p} נקודות`:'היה כיף!';$('rn').textContent=nx?'הגרלה: מי הבא בתור?':'כולם שיחקו! לתפריט';$('rm').style.display=nx?'':'none';$('rn').onclick=()=>nx?intro():menu();show('res')}
 // תופסות
 function playCatch(){show('catch');const c=$('cv'),x=c.getContext('2d');let W,H,raf,it=[],pops=[],s=0,last=performance.now(),left=20,sp=0,live=true;const dpr=Math.min(2,devicePixelRatio||1);
  const size=()=>{W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr};size();addEventListener('resize',size);const pl=new Path2D(L),pr=new Path2D(Q);
